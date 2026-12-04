@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f1e8">
+  <title>Rushline · Kitchen queue simulator</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="simulation.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="mark" aria-hidden="true">≋</span>
+      <div><h1>Rushline</h1><p>Kitchen queue simulator</p></div>
+    </header>
+    <section class="intro">
+      <h2>Can the kitchen<br>keep up?</h2>
+      <p>Replay the same 16 lunch tickets with a different crew. See when orders pile up and how long they wait for a cook.</p>
+    </section>
+    <form aria-label="Shift settings">
+      <label for="shift">Arrival pattern
+        <select id="shift">
+          <option value="lunch">Lunch wave</option>
+          <option value="steady">Steady service</option>
+          <option value="bus">Tour bus</option>
+        </select>
+      </label>
+      <label for="cooks">Kitchen crew
+        <select id="cooks">
+          <option value="1">1 cook</option>
+          <option value="2" selected>2 cooks</option>
+          <option value="3">3 cooks</option>
+          <option value="4">4 cooks</option>
+        </select>
+      </label>
+    </form>
+    <noscript>Enable JavaScript to run the shift simulation.</noscript>
+    <section class="results" aria-label="Shift results">
+      <div class="chart-panel">
+        <h3>Tickets waiting</h3>
+        <div id="legend" class="legend"></div>
+        <svg id="chart" viewBox="0 0 620 225" role="img" aria-labelledby="chart-title chart-desc">
+          <title id="chart-title">Tickets waiting over time</title>
+          <desc id="chart-desc"></desc>
+          <g id="plot"></g>
+        </svg>
+        <p id="comparison" aria-live="polite"></p>
+      </div>
+      <div class="receipt">
+        <h3>Shift receipt</h3>
+        <dl>
+          <div><dt>Average wait</dt><dd><span id="mean">–</span> <small>min</small></dd></div>
+          <div><dt>Longest line</dt><dd><span id="peak">–</span> <small id="ticket-unit">tickets</small></dd></div>
+          <div><dt>Last order ready</dt><dd><span id="end">–</span> <small>PM</small></dd></div>
+        </dl>
+      </div>
+    </section>
+    <details>
+      <summary>Order tickets <span>16 orders</span></summary>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Order timings">
+        <table>
+          <caption class="sr-only">Each order’s arrival, cook assignment, wait and completion time</caption>
+          <thead><tr><th scope="col">Ticket</th><th scope="col">Dish</th><th scope="col">Arrived</th><th scope="col">Cook</th><th scope="col">Started</th><th scope="col">Wait</th><th scope="col">Ready</th></tr></thead>
+          <tbody id="tickets"></tbody>
+        </table>
+      </div>
+    </details>
+    <footer>Simulated orders · First come, first served · One cook per ticket</footer>
+  </main>
+</body>
+</html>
