@@ -1,6 +1,18 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { ticketsFor, simulate, shifts, clock } = require("./simulation.js");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { parse } = require("./csv.js");
+
+test("the downloadable CSV reproduces the documented one- and two-cook shifts", () => {
+  const tickets = parse(readFileSync(join(__dirname, "sample-shift.csv"), "utf8"));
+  assert.equal(tickets.length, 8);
+  for (const [cooks, mean, peak, end] of [[1, 12.375, 5, 44], [2, 2.125, 2, 23]]) {
+    const result = simulate(tickets, cooks);
+    assert.deepEqual([result.mean, result.peak, result.end], [mean, peak, end]);
+  }
+});
 
 test("an arrival at a handoff does not create a phantom queue", () => {
   const result = simulate([{ arrival: 0, prep: 4 }, { arrival: 4, prep: 3 }], 1);

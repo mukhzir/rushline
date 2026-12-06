@@ -7,6 +7,7 @@
   <title>Rushline · Kitchen queue simulator</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="simulation.js"></script>
+  <script defer src="csv.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -17,7 +18,7 @@
     </header>
     <section class="intro">
       <h2>Can the kitchen<br>keep up?</h2>
-      <p>Replay the same 16 lunch tickets with a different crew. See when orders pile up and how long they wait for a cook.</p>
+      <p>Replay lunch tickets with a different crew. Try a sample rush or import your own shift to see where orders pile up.</p>
     </section>
     <form aria-label="Shift settings">
       <label for="shift">Arrival pattern
@@ -25,6 +26,7 @@
           <option value="lunch">Lunch wave</option>
           <option value="steady">Steady service</option>
           <option value="bus">Tour bus</option>
+          <option id="custom-option" value="custom" disabled hidden>Imported shift</option>
         </select>
       </label>
       <label for="cooks">Kitchen crew
@@ -35,7 +37,18 @@
           <option value="4">4 cooks</option>
         </select>
       </label>
+      <div class="import-tools">
+        <div class="file-control">
+          <label for="shift-file">Import a shift</label>
+          <div class="file-picker">
+            <span aria-hidden="true">Choose CSV…</span>
+            <input id="shift-file" type="file" accept=".csv,text/csv" aria-describedby="import-status">
+          </div>
+        </div>
+        <a href="sample-shift.csv" download>Download sample CSV</a>
+      </div>
     </form>
+    <p id="import-status" role="status" aria-live="polite"></p>
     <noscript>Enable JavaScript to run the shift simulation.</noscript>
     <section class="results" aria-label="Shift results">
       <div class="chart-panel">
@@ -46,6 +59,7 @@
           <desc id="chart-desc"></desc>
           <g id="plot"></g>
         </svg>
+        <p id="axis-note" class="axis-note" hidden>Time axis in hours since the shift began at noon.</p>
         <p id="comparison" aria-live="polite"></p>
       </div>
       <div class="receipt">
@@ -53,12 +67,12 @@
         <dl>
           <div><dt>Average wait</dt><dd><span id="mean">–</span> <small>min</small></dd></div>
           <div><dt>Longest line</dt><dd><span id="peak">–</span> <small id="ticket-unit">tickets</small></dd></div>
-          <div><dt>Last order ready</dt><dd><span id="end">–</span> <small>PM</small></dd></div>
+          <div><dt>Last order ready</dt><dd><span id="end">–</span> <small id="end-period">PM</small></dd></div>
         </dl>
       </div>
     </section>
     <details>
-      <summary>Order tickets <span>16 orders</span></summary>
+      <summary>Order tickets <span id="ticket-count">16 orders</span></summary>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Order timings">
         <table>
           <caption class="sr-only">Each order’s arrival, cook assignment, wait and completion time</caption>
