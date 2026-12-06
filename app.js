@@ -1,5 +1,23 @@
 const byId = id => document.getElementById(id);
 const svgNamespace = "http://www.w3.org/2000/svg";
+let importedShift = null;
+let selectionVersion = 0;
+
+function sourceName() {
+  const shift = byId("shift").value;
+  return shift === "custom" ? importedShift.name : Rushline.shifts[shift].label;
+}
+
+function periodAndDay(minute) {
+  const fromMidnight = 12 * 60 + minute;
+  const period = fromMidnight % 1440 < 720 ? "AM" : "PM";
+  const day = 1 + Math.floor(fromMidnight / 1440);
+  return day === 1 ? period : period + " · day " + day;
+}
+
+function orderCount(tickets) {
+  return tickets.length + (tickets.length === 1 ? " order" : " orders");
+}
 
 function svgElement(tag, attributes, text) {
   const element = document.createElementNS(svgNamespace, tag);
@@ -12,7 +30,12 @@ function drawChart(baseline, selected, cooks) {
   const plot = byId("plot");
   plot.replaceChildren();
   const left = 28, right = 585, top = 18, bottom = 186;
-  const end = Math.max(15, Math.ceil(baseline.end / 15) * 15);
+  const last = Math.max(baseline.end, selected.end);
+  const steps = [15, 30, 60, 120, 180, 240, 360, 720, 1440, 2880];
+  const timeStep = last <= 75 ? 15 : steps.find(step => step >= last / 4);
+  const end = Math.max(timeStep, Math.ceil(last / timeStep) * timeStep);
+  const elapsedHours = end >= 720;
+  byId("axis-note").hidden = !elapsedHours;
   const tickSize = Math.max(1, Math.ceil(baseline.peak / 4));
   const maxQueue = Math.max(tickSize, Math.ceil(baseline.peak / tickSize) * tickSize);
   const x = minute => left + (right - left) * minute / end;
@@ -22,9 +45,9 @@ function drawChart(baseline, selected, cooks) {
     plot.append(svgElement("line", { x1: left, x2: right, y1: y(q), y2: y(q), stroke: "#d7d9cc" }));
     plot.append(svgElement("text", { x: left - 9, y: y(q) + 4, "text-anchor": "end" }, q));
   }
-  const timeStep = end > 75 ? 30 : 15;
   for (let t = 0; t <= end; t += timeStep) {
-    plot.append(svgElement("text", { x: x(t), y: bottom + 24, "text-anchor": "middle" }, Rushline.clock(t)));
+    const time = elapsedHours ? (t / 60) + "h" : Rushline.clock(t);
+    plot.append(svgElement("text", { x: x(t), y: bottom + 24, "text-anchor": "middle" }, time));
   }
 
   function stepPath(line) {
@@ -42,7 +65,7 @@ function drawChart(baseline, selected, cooks) {
 function render() {
   const cooks = Number(byId("cooks").value);
   const shift = byId("shift").value;
-  const tickets = Rushline.ticketsFor(shift);
+  const tickets = shift === "custom" ? importedShift.tickets : Rushline.ticketsFor(shift);
   const baseline = Rushline.simulate(tickets, 1);
   const selected = Rushline.simulate(tickets, cooks);
   const crew = cooks === 1 ? "1 cook" : cooks + " cooks";
@@ -51,6 +74,8 @@ function render() {
   byId("peak").textContent = selected.peak;
   byId("ticket-unit").textContent = selected.peak === 1 ? "ticket" : "tickets";
   byId("end").textContent = Rushline.clock(selected.end);
+  byId("end-period").textContent = periodAndDay(selected.end);
+  byId("ticket-count").textContent = orderCount(tickets);
   const legend = byId("legend");
   const current = document.createElement("span");
   current.textContent = crew;
@@ -61,18 +86,31 @@ function render() {
     reference.textContent = "1-cook baseline";
     legend.append(reference);
   }
-  const saved = (baseline.mean - selected.mean).toFixed(1);
-  byId("comparison").textContent = cooks === 1
-    ? "This is the one-cook baseline. Add a cook to compare the same tickets."
-    : "With " + crew + ", each ticket waits " + saved + " fewer minutes on average than with one cook.";
-  byId("chart-desc").textContent = Rushline.shifts[shift].label + ". With " + crew
+  let comparison = "This is the one-cook baseline. Add a cook to compare the same tickets.";
+  if (cooks > 1) {
+    const saved = baseline.mean - selected.mean;
+    if (saved === 0) {
+      comparison = "With " + crew + ", average wait stays the same as with one cook.";
+    } else if (saved < 0.05) {
+      comparison = "With " + crew + ", average wait falls by less than 0.1 minute versus one cook.";
+    } else {
+      comparison = "With " + crew + ", each ticket waits " + saved.toFixed(1)
+        + " fewer minutes on average than with one cook.";
+    }
+  }
+  byId("comparison").textContent = comparison;
+  byId("chart-desc").textContent = sourceName() + ". With " + crew
     + ", the line peaks at " + selected.peak + " waiting. With one cook it peaks at " + baseline.peak + ".";
   drawChart(baseline, selected, cooks);
 
+  function ticketTime(minute) {
+    const time = Rushline.clock(minute);
+    return shift === "custom" ? time + " " + periodAndDay(minute) : time;
+  }
   const rows = selected.rows.map(row => {
     const tr = document.createElement("tr");
-    const cells = [String(row.id).padStart(2, "0"), row.dish, Rushline.clock(row.arrival),
-      row.cook, Rushline.clock(row.start), row.wait + " min", Rushline.clock(row.finish)];
+    const cells = [String(row.id).padStart(2, "0"), row.dish, ticketTime(row.arrival),
+      row.cook, ticketTime(row.start), row.wait + " min", ticketTime(row.finish)];
     for (const value of cells) {
       const td = document.createElement("td");
       td.textContent = value;
@@ -83,6 +121,49 @@ function render() {
   byId("tickets").replaceChildren(...rows);
 }
 
-byId("shift").addEventListener("change", render);
+function importStatus(text, state = "ready") {
+  const status = byId("import-status");
+  status.dataset.state = state;
+  status.textContent = text;
+}
+
+async function importFile(event) {
+  const input = event.currentTarget;
+  const file = input.files[0];
+  if (!file) return;
+  input.value = ""; // Allow the same file to be selected after it is edited.
+  const version = ++selectionVersion;
+  importStatus("Reading " + file.name + "…");
+  try {
+    if (file.size > 512 * 1024) throw new Error("The CSV file is too large. Use up to 100 orders.");
+    const bytes = await file.arrayBuffer();
+    if (version !== selectionVersion) return;
+    let text;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      throw new Error("Save the CSV as UTF-8 and try again.");
+    }
+    const tickets = RushlineCsv.parse(text);
+    importedShift = { name: file.name, tickets };
+    const option = byId("custom-option");
+    option.disabled = false;
+    option.hidden = false;
+    byId("shift").value = "custom";
+    render();
+    importStatus("Showing " + file.name + " · " + orderCount(tickets) + ".");
+  } catch (error) {
+    if (version === selectionVersion) {
+      importStatus("Could not import " + file.name + ". " + error.message + " Still showing " + sourceName() + ".", "error");
+    }
+  }
+}
+
+byId("shift-file").addEventListener("change", importFile);
+byId("shift").addEventListener("change", () => {
+  selectionVersion += 1; // A deliberate shift change takes priority over a pending file read.
+  render();
+  importStatus("Showing " + sourceName() + ".");
+});
 byId("cooks").addEventListener("change", render);
 render();

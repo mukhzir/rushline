@@ -1,10 +1,10 @@
 # Rushline
 
-What happens when eight lunch orders hit the kitchen at once? Rushline replays 16 sample orders with different arrival patterns and crew sizes. The chart shows the queue as it forms. Open the ticket ledger to see exactly which cook handled each order and when.
+What happens when eight lunch orders hit the kitchen at once? Rushline replays built-in lunch shifts or a CSV of your own tickets with one to four cooks. The chart shows the queue as it forms. Open the ticket ledger to see exactly which cook handled each order and when.
 
 [Try the live simulator](https://mukhzir.github.io/rushline/)
 
-![Lunch wave with two cooks. The queue reaches six tickets and the kitchen finishes at 12:46 PM.](preview.png)
+![The imported eight-ticket sample with two cooks. The kitchen reaches a peak of two tickets waiting and finishes at 12:23 PM.](preview.png)
 
 ## Try a shift
 
@@ -13,6 +13,19 @@ Download or clone the project and open `index.html` in a browser. It works offli
 1. Select **Tour bus** and **1 cook**. Open **Order tickets** and find the eight orders stamped 12:12.
 2. Switch to **2 cooks**. The dashed line keeps the original one-cook result on screen for comparison.
 3. Try **Steady service**. The same dishes arrive farther apart. Compare the longest line across the two shifts.
+
+## Bring your own tickets
+
+Download the sample from the simulator, then select it in the file picker. Its eight orders wait an average of **12.4 minutes with one cook** and **2.1 minutes with two**. The last order is ready at 12:44 PM or 12:23 PM, respectively. Edit the arrival times or prep times in the file and import it again to see what changes. [Sample CSV](sample-shift.csv)
+
+```csv
+dish,arrival_min,prep_min
+Tomato soup,0,4
+Turkey melt,0,7
+"Tacos, salsa verde",3,6
+```
+
+Use the header shown above. Each row represents one ticket. Arrival is a whole number of minutes after noon (0–240), and prep is a whole number of minutes of work (1–60). The simulator accepts up to 100 tickets per file. Tickets with the same arrival time enter the queue in file order. The browser reads the file locally and drops it when you reload the page.
 
 ## A sample result
 
@@ -31,10 +44,10 @@ All three scenarios use the same dishes and prep times. Arrival times are illust
 
 ## Check the model
 
-The simulation is in `simulation.js`; the browser controls and chart are in `app.js`. With Node.js 20 or later, run the checks from this folder.
+The simulation is in `simulation.js`, CSV validation is in `csv.js`, and the browser controls and chart are in `app.js`. With Node.js 20 or later, run the checks from this folder.
 
 ```sh
-node --test simulation.test.cjs
+node --test simulation.test.cjs csv.test.cjs
 ```
 
-The checks cover simultaneous arrivals, cook handoffs, and the queue count against individual ticket records in all 12 scenario and staffing combinations.
+The checks cover the CSV format, invalid ticket data, simultaneous arrivals, cook handoffs, and the queue count against individual ticket records in all 12 built-in scenario and staffing combinations.

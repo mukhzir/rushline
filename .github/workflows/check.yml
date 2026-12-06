@@ -1,0 +1,11 @@
+name: Verify Rushline
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check app.js
+      - run: node --test simulation.test.cjs csv.test.cjs

@@ -21,9 +21,20 @@ header p, footer { font-size: .82rem; color: var(--muted); }
 .intro { padding: 32px 0 25px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: end; }
 h2 { font: 600 clamp(3.2rem, 7vw, 5.2rem)/.93 Georgia, serif; letter-spacing: -.07em; }
 .intro p { max-width: 360px; color: var(--muted); line-height: 1.6; padding-bottom: 3px; }
-form { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 16px 0 20px; border-top: 1px solid var(--rule); }
-label { display: grid; gap: 4px; font-size: .83rem; font-weight: 650; }
-select { color: var(--ink); background: var(--card); border: 1px solid #81918b; border-radius: 5px; padding: 8px 28px 8px 9px; font: inherit; font-size: 1rem; }
+form { display: flex; flex-wrap: wrap; align-items: start; gap: 12px 24px; padding: 16px 0 20px; border-top: 1px solid var(--rule); }
+label { display: grid; min-width: 0; max-width: 100%; gap: 4px; font-size: .83rem; font-weight: 650; }
+select { max-width: 100%; color: var(--ink); background: var(--card); border: 1px solid #81918b; border-radius: 5px; padding: 8px 28px 8px 9px; font: inherit; font-size: 1rem; }
+.import-tools { display: flex; align-items: end; gap: 8px 16px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.file-control { display: grid; gap: 4px; }
+.file-picker { position: relative; padding: 8px 12px; border: 1px solid #81918b; border-radius: 5px; background: var(--card); font-size: 1rem; }
+.file-picker:focus-within { outline: 3px solid #12636a; outline-offset: 3px; }
+#shift-file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#shift-file::file-selector-button { cursor: pointer; }
+.import-tools a { color: #245b56; font-size: .86rem; text-underline-offset: .2em; padding-block: 8px; }
+#import-status { font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
+#import-status:not(:empty) { padding: 0 0 16px; }
+#import-status[data-state="error"] { color: var(--accent); }
+.axis-note { font-size: .8rem; color: var(--muted); margin: 4px 0 8px; }
 :focus-visible { outline: 3px solid #12636a; outline-offset: 3px; }
 .results { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(185px, 1fr); gap: 16px; align-items: stretch; }
 .chart-panel, .receipt { padding: clamp(15px, 2.5vw, 26px); border-radius: 9px; }
@@ -55,6 +66,7 @@ footer { padding-top: 16px; line-height: 1.6; }
   .intro, .results { grid-template-columns: 1fr; }
   .intro { gap: 12px; padding-top: 24px; }
   .receipt dl { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .receipt dl > div { min-width: 0; }
   .receipt dd small { display: block; }
   #chart text { font-size: 17px; }
 }
