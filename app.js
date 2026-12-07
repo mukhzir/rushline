@@ -62,12 +62,37 @@ function drawChart(baseline, selected, cooks) {
   plot.append(svgElement("path", { d: stepPath(selected.line), fill: "none", stroke: "#193d3b", "stroke-width": 3.5, "stroke-linejoin": "round" }));
 }
 
+function renderStaffing(comparison, total) {
+  const cards = comparison.crews.map(({ cooks, within }) => {
+    const card = document.createElement("div");
+    const label = document.createElement("dt");
+    label.textContent = cooks === 1 ? "1 cook" : cooks + " cooks";
+    const count = document.createElement("dd");
+    count.textContent = within + " of " + total;
+    const bar = document.createElement("span");
+    bar.className = "crew-bar";
+    bar.setAttribute("aria-hidden", "true");
+    bar.style.setProperty("--within", (100 * within / total) + "%");
+    count.append(bar);
+    card.append(label, count);
+    return card;
+  });
+  byId("crew-counts").replaceChildren(...cards);
+  const minimum = comparison.minimumCooks;
+  const required = comparison.required + " of " + total + " needed";
+  byId("staffing-result").textContent = minimum
+    ? "Smallest crew meeting the target: " + minimum + (minimum === 1 ? " cook" : " cooks") + " (" + required + ")."
+    : "All four crew sizes fall short (" + required + ").";
+}
+
 function render() {
   const cooks = Number(byId("cooks").value);
   const shift = byId("shift").value;
   const tickets = shift === "custom" ? importedShift.tickets : Rushline.ticketsFor(shift);
-  const baseline = Rushline.simulate(tickets, 1);
-  const selected = Rushline.simulate(tickets, cooks);
+  const plan = Rushline.compareCrews(tickets, Number(byId("wait-limit").value));
+  const baseline = plan.crews[0].shift;
+  const selected = plan.crews[cooks - 1].shift;
+  renderStaffing(plan, tickets.length);
   const crew = cooks === 1 ? "1 cook" : cooks + " cooks";
 
   byId("mean").textContent = selected.mean.toFixed(1);
@@ -166,4 +191,5 @@ byId("shift").addEventListener("change", () => {
   importStatus("Showing " + sourceName() + ".");
 });
 byId("cooks").addEventListener("change", render);
+byId("wait-limit").addEventListener("change", render);
 render();

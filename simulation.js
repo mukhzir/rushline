@@ -60,12 +60,24 @@ const Rushline = (() => {
     };
   }
 
+  function compareCrews(tickets, maxWait) {
+    if (!Number.isInteger(maxWait) || maxWait < 0) throw new RangeError("Choose a nonnegative wait in minutes");
+    const required = Math.ceil(9 * tickets.length / 10);
+    const crews = [1, 2, 3, 4].map(cooks => {
+      const shift = simulate(tickets, cooks);
+      const within = shift.rows.filter(row => row.wait <= maxWait).length;
+      return { cooks, shift, within };
+    });
+    const first = crews.find(crew => tickets.length > 0 && crew.within >= required);
+    return { crews, required, minimumCooks: first ? first.cooks : null };
+  }
+
   function clock(minute) {
     const hour = (12 + Math.floor(minute / 60)) % 12 || 12;
     return hour + ":" + String(minute % 60).padStart(2, "0");
   }
 
-  return { shifts, ticketsFor, simulate, clock };
+  return { shifts, ticketsFor, simulate, compareCrews, clock };
 })();
 
 if (typeof module !== "undefined") module.exports = Rushline;

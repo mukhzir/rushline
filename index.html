@@ -71,6 +71,24 @@
         </dl>
       </div>
     </section>
+    <section class="staffing" aria-labelledby="staffing-title">
+      <div class="staffing-controls">
+        <div>
+          <h3 id="staffing-title">How many cooks hit the target?</h3>
+          <p>Aim to start cooking at least 90% of tickets within the wait limit.</p>
+        </div>
+        <label for="wait-limit">Wait limit
+          <select id="wait-limit">
+            <option value="0">No wait</option>
+            <option value="5" selected>5 minutes</option>
+            <option value="10">10 minutes</option>
+            <option value="15">15 minutes</option>
+          </select>
+        </label>
+      </div>
+      <dl id="crew-counts" aria-label="Tickets within the wait limit by crew size"></dl>
+      <p id="staffing-result" role="status"></p>
+    </section>
     <details>
       <summary>Order tickets <span id="ticket-count">16 orders</span></summary>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Order timings">

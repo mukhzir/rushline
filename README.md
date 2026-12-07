@@ -14,6 +14,12 @@ Download or clone the project and open `index.html` in a browser. It works offli
 2. Switch to **2 cooks**. The dashed line keeps the original one-cook result on screen for comparison.
 3. Try **Steady service**. The same dishes arrive farther apart. Compare the longest line across the two shifts.
 
+## How many cooks hit a wait target?
+
+Select **Lunch wave** and leave the wait limit at **5 minutes**. With three cooks, 14 of 16 tickets start cooking within the limit. The shift needs 15 on time to reach 90%, so a fourth cook makes the difference. On **Tour bus**, even four cooks only start 12 of 16 within five minutes. Change the limit to ten minutes and all 16 qualify with four cooks.
+
+The staffing comparison replays the same tickets for each crew, including imported shifts. A ticket counts if cooking begins at or before the limit. The chart and ledger continue to show the crew you chose under **Kitchen crew**.
+
 ## Bring your own tickets
 
 Download the sample from the simulator, then select it in the file picker. Its eight orders wait an average of **12.4 minutes with one cook** and **2.1 minutes with two**. The last order is ready at 12:44 PM or 12:23 PM, respectively. Edit the arrival times or prep times in the file and import it again to see what changes. [Sample CSV](sample-shift.csv)
