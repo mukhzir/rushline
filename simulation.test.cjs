@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { ticketsFor, simulate, shifts, clock } = require("./simulation.js");
+const { ticketsFor, simulate, compareCrews, shifts, clock } = require("./simulation.js");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { parse } = require("./csv.js");
@@ -52,4 +52,32 @@ test("empty shifts, invalid staffing, and clock rollover", () => {
   assert.throws(() => simulate([], 0), RangeError);
   assert.equal(clock(59), "12:59");
   assert.equal(clock(60), "1:00");
+});
+
+test("wait limit includes tickets that start exactly on the boundary", () => {
+  const tickets = [0, 0].map(arrival => ({ arrival, prep: 5 }));
+  assert.equal(compareCrews(tickets, 4).minimumCooks, 2);
+  assert.equal(compareCrews(tickets, 5).minimumCooks, 1);
+});
+
+test("use exact ticket counts for the 90 percent target", () => {
+  function shiftWithLateTickets(onTime, late) {
+    return Array.from({ length: onTime + late }, (_, i) => ({ arrival: Math.min(i, onTime - 1), prep: 1 }));
+  }
+  assert.equal(compareCrews(shiftWithLateTickets(9, 1), 0).minimumCooks, 1);
+  const almost = compareCrews(shiftWithLateTickets(89, 10), 0);
+  assert.equal(almost.required, 90);
+  assert.equal(almost.crews[0].within, 89);
+  assert.equal(almost.minimumCooks, 2);
+  assert.equal(compareCrews([], 5).minimumCooks, null);
+});
+
+test("compare all four crews on the same lunch and tour bus tickets", () => {
+  const lunch = compareCrews(ticketsFor("lunch"), 5);
+  assert.deepEqual(lunch.crews.map(crew => crew.within), [3, 6, 14, 16]);
+  assert.equal(lunch.minimumCooks, 4);
+  const bus = compareCrews(ticketsFor("bus"), 5);
+  assert.deepEqual(bus.crews.map(crew => crew.within), [4, 6, 9, 12]);
+  assert.equal(bus.minimumCooks, null);
+  assert.equal(compareCrews(ticketsFor("bus"), 10).minimumCooks, 4);
 });
