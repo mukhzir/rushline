@@ -60,6 +60,28 @@ const Rushline = (() => {
     };
   }
 
+  function replayStart(shift) {
+    // With no queue, show the first arrival even if the shift starts after noon.
+    if (!shift.peak) return shift.rows[0]?.arrival ?? 0;
+    return shift.line.find(point => point.waiting === shift.peak).minute;
+  }
+
+  function atMinute(shift, minute) {
+    if (!Number.isInteger(minute) || minute < 0) throw new RangeError("Choose a whole minute after noon");
+    const counts = { upcoming: 0, waiting: 0, cooking: 0, ready: 0 };
+    const states = shift.rows.map(row => {
+      // A start or finish at this minute has already happened.
+      const state = minute < row.arrival ? "upcoming"
+        : minute < row.start ? "waiting"
+        : minute < row.finish ? "cooking" : "ready";
+      counts[state]++;
+      return state;
+    });
+    const next = shift.rows[states.indexOf("waiting")] ?? null;
+    const upcoming = shift.rows[states.indexOf("upcoming")] ?? null;
+    return { counts, states, next, upcoming };
+  }
+
   function compareCrews(tickets, maxWait) {
     if (!Number.isInteger(maxWait) || maxWait < 0) throw new RangeError("Choose a nonnegative wait in minutes");
     const required = Math.ceil(9 * tickets.length / 10);
@@ -77,7 +99,7 @@ const Rushline = (() => {
     return hour + ":" + String(minute % 60).padStart(2, "0");
   }
 
-  return { shifts, ticketsFor, simulate, compareCrews, clock };
+  return { shifts, ticketsFor, simulate, compareCrews, replayStart, atMinute, clock };
 })();
 
 if (typeof module !== "undefined") module.exports = Rushline;

@@ -1,6 +1,6 @@
 # Rushline
 
-What happens when eight lunch orders hit the kitchen at once? Rushline replays built-in lunch shifts or a CSV of your own tickets with one to four cooks. The chart shows the queue as it forms. Open the ticket ledger to see exactly which cook handled each order and when.
+What happens when eight lunch orders hit the kitchen at once? Rushline replays built-in lunch shifts or a CSV of your own tickets with one to four cooks. Click the chart to see which orders are waiting, cooking, or ready at any minute.
 
 [Try the live simulator](https://mukhzir.github.io/rushline/)
 
@@ -13,6 +13,14 @@ Download or clone the project and open `index.html` in a browser. It works offli
 1. Select **Tour bus** and **1 cook**. Open **Order tickets** and find the eight orders stamped 12:12.
 2. Switch to **2 cooks**. The dashed line keeps the original one-cook result on screen for comparison.
 3. Try **Steady service**. The same dishes arrive farther apart. Compare the longest line across the two shifts.
+
+## Replay the peak
+
+Select **Tour bus** and **2 cooks**, then **Jump to peak**. At 12:13 PM, eight tickets are waiting, two are cooking, and two are ready. Move the slider forward two minutes. Both cooks finish at 12:15 and immediately start the turkey melt and pasta bowl. The line drops to six.
+
+Click the chart or use the slider’s arrow keys to move by a minute. Open **Order tickets** to follow a particular dish. Change the crew to compare the same moment with more or fewer cooks. The timeline runs from noon through the last one-cook order so you can see how early a larger crew finishes.
+
+A new shift opens at the first minute of its longest line. If nobody waits, it opens at the first arrival. Tickets that start at the selected minute already count as cooking, and tickets that finish then count as ready.
 
 ## How many cooks hit a wait target?
 
@@ -57,3 +65,5 @@ node --test simulation.test.cjs csv.test.cjs
 ```
 
 The checks cover the CSV format, invalid ticket data, simultaneous arrivals, cook handoffs, and the queue count against individual ticket records in all 12 built-in scenario and staffing combinations.
+
+The replay tests compare every minute with the chart for all 12 combinations. For the browser checks, run `python3 -m http.server 8765 --bind 127.0.0.1` in the project folder and open [the replay checks](http://127.0.0.1:8765/tests/replay.html). GitHub Actions runs them in Chrome at desktop and phone widths.

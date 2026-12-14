@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rushline replay checks</title>
+</head>
+<body>
+<pre id="result">Running replay checks…</pre>
+<iframe title="Simulator" width="1200" height="850"></iframe>
+<script>
+  const frame = document.querySelector("iframe");
+  const result = document.querySelector("#result");
+
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  function run() {
+    const doc = frame.contentDocument;
+    const get = id => doc.getElementById(id);
+    function set(id, value) {
+      get(id).value = value;
+      get(id).dispatchEvent(new Event(id === "minute" ? "input" : "change"));
+    }
+
+    check(get("minute").value === "20", "Lunch should open at the first peak");
+    set("shift", "bus");
+    check(get("replay-clock").textContent === "12:13 PM", "Tour bus peak time");
+    check(get("counts").textContent === "8 waiting · 2 cooking · 2 ready", "Peak counts");
+    check(get("next-ticket").textContent.includes("#05 Turkey melt"), "Next ticket");
+    const dot = get("plot").querySelector("circle");
+    const before = dot.cx.baseVal.value;
+    set("minute", 15);
+    check(dot.cx.baseVal.value > before, "Chart cursor should advance");
+    check(get("minute").getAttribute("aria-valuetext").includes("6 waiting"), "Accessible counts");
+    check(get("tickets").rows[4].cells[2].textContent === "cooking", "Ticket 05 started");
+    set("cooks", 4);
+    set("wait-limit", 10);
+    check(get("minute").value === "15", "Comparisons should keep the minute");
+    get("jump-peak").click();
+    check(get("minute").value === "13" && doc.activeElement === get("minute"), "Jump to peak");
+    const chart = get("chart");
+    const box = chart.getBoundingClientRect();
+    chart.dispatchEvent(new MouseEvent("click", { clientX: box.right - 2, clientY: box.top + 20 }));
+    check(get("minute").value === get("minute").max, "Right edge should clamp to the final minute");
+    check(get("next-ticket").textContent === "All orders are ready.", "End of shift");
+    set("shift", "steady");
+    check(get("jump-peak").disabled && get("minute").value === "0", "No-queue shift");
+
+    doc.querySelector("details").open = true;
+    for (const width of [1200, 390, 320]) {
+      frame.width = width;
+      check(frame.clientWidth === width, "Frame must be resized to " + width);
+      const root = doc.documentElement;
+      check(root.clientWidth <= width, "Viewport should fit inside the frame");
+      check(root.scrollWidth <= root.clientWidth, "Page overflows at " + width);
+    }
+  }
+
+  frame.onload = () => {
+    try {
+      run();
+      result.textContent = "Replay checks passed";
+      result.dataset.passed = "true";
+    } catch (error) {
+      result.textContent = error.stack;
+    }
+  };
+  frame.src = "../index.html";
+</script>
+</body>
+</html>

@@ -71,6 +71,21 @@
         </dl>
       </div>
     </section>
+    <section class="replay" aria-label="Shift replay">
+      <div class="scrubber">
+        <div class="replay-heading">
+          <label for="minute">Shift replay <span id="replay-clock"></span></label>
+          <button type="button" id="jump-peak">Jump to peak</button>
+        </div>
+        <input type="range" id="minute" min="0" step="1" aria-label="Shift replay" aria-describedby="replay-tip">
+        <div class="replay-scale" aria-hidden="true"><span>Noon</span><span id="replay-end"></span></div>
+        <p class="sr-only" id="replay-tip">Use the arrow keys to move one minute at a time. The timeline ends when one cook finishes the shift.</p>
+      </div>
+      <div class="snapshot">
+        <p id="counts"></p>
+        <p id="next-ticket"></p>
+      </div>
+    </section>
     <section class="staffing" aria-labelledby="staffing-title">
       <div class="staffing-controls">
         <div>
@@ -93,8 +108,8 @@
       <summary>Order tickets <span id="ticket-count">16 orders</span></summary>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Order timings">
         <table>
-          <caption class="sr-only">Each order’s arrival, cook assignment, wait and completion time</caption>
-          <thead><tr><th scope="col">Ticket</th><th scope="col">Dish</th><th scope="col">Arrived</th><th scope="col">Cook</th><th scope="col">Started</th><th scope="col">Wait</th><th scope="col">Ready</th></tr></thead>
+          <caption class="sr-only">Each order’s status at the replay minute, arrival, cook assignment, wait and completion time</caption>
+          <thead><tr><th scope="col">Ticket</th><th scope="col">Dish</th><th scope="col" id="status-time">Status</th><th scope="col">Arrived</th><th scope="col">Cook</th><th scope="col">Started</th><th scope="col">Wait</th><th scope="col">Ready</th></tr></thead>
           <tbody id="tickets"></tbody>
         </table>
       </div>

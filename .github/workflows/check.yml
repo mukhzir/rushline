@@ -9,3 +9,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: node --check app.js
       - run: node --test simulation.test.cjs csv.test.cjs
+      - name: Check replay controls in Chrome
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 4 --retry-connrefused http://127.0.0.1:8765/ -o /dev/null
+          google-chrome --headless --dump-dom --virtual-time-budget=5000 \
+            http://127.0.0.1:8765/tests/replay.html > "$RUNNER_TEMP/replay.html"
+          grep -A3 '<pre id="result"' "$RUNNER_TEMP/replay.html"
+          grep -q '<pre id="result" data-passed="true">' "$RUNNER_TEMP/replay.html"
