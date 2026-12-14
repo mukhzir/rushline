@@ -53,6 +53,32 @@ h3 { font: bold 1.45rem Georgia, serif; letter-spacing: -.04em; }
 .receipt dt { color: #d4e0d2; font-size: .83rem; }
 .receipt dd { font: bold clamp(1.6rem, 3vw, 2.25rem)/1.12 Georgia, serif; font-variant-numeric: tabular-nums; }
 .receipt small { font: normal .9rem "Segoe UI", sans-serif; }
+.replay {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center; gap: 16px 32px; margin: 20px 0; padding: 0 clamp(4px, 2vw, 24px);
+}
+.replay-heading, .replay-scale { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.replay-heading { flex-wrap: wrap; }
+#replay-clock { font: bold 1.35rem Georgia, serif; font-variant-numeric: tabular-nums; }
+#jump-peak {
+  font: 600 .86rem "Segoe UI", sans-serif; color: var(--ink); background: var(--card);
+  border: 1px solid #81918b; border-radius: 5px; padding: 9px 12px; cursor: pointer;
+}
+#jump-peak:hover:enabled { color: white; background: #193d3b; }
+#jump-peak:disabled { cursor: default; color: var(--muted); background: transparent; }
+#minute { display: block; width: 100%; margin: 0; height: 32px; accent-color: #193d3b; cursor: pointer; }
+#chart { cursor: crosshair; }
+.replay-scale { color: var(--muted); font-size: .78rem; }
+.snapshot { border-left: 1px solid var(--rule); padding-left: 26px; line-height: 1.45; }
+#counts { font-weight: 650; font-variant-numeric: tabular-nums; }
+#next-ticket { color: var(--muted); margin-top: 4px; font-size: .92rem; overflow-wrap: anywhere; }
+td[data-state] { color: var(--muted); text-transform: capitalize; }
+td[data-state="waiting"] { color: var(--accent); font-weight: 650; }
+td[data-state="cooking"] { color: #245b56; font-weight: 650; }
+@media (max-width: 680px) {
+  .replay { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .snapshot { border-left: none; padding-left: 0; }
+}
 .staffing { margin-top: 20px; padding: clamp(15px, 2.5vw, 26px); border: 1px solid var(--rule); background: var(--card); border-radius: 9px; }
 .staffing-controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
 .staffing-controls p { color: var(--muted); margin-top: 5px; }

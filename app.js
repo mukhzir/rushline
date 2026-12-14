@@ -26,7 +26,7 @@ function svgElement(tag, attributes, text) {
   return element;
 }
 
-function drawChart(baseline, selected, cooks) {
+function drawChart(baseline, selected, cooks, seek) {
   const plot = byId("plot");
   plot.replaceChildren();
   const left = 28, right = 585, top = 18, bottom = 186;
@@ -60,6 +60,72 @@ function drawChart(baseline, selected, cooks) {
     plot.append(svgElement("path", { d: stepPath(baseline.line), fill: "none", stroke: "#ad3828", "stroke-width": 2.5, "stroke-dasharray": "7 5" }));
   }
   plot.append(svgElement("path", { d: stepPath(selected.line), fill: "none", stroke: "#193d3b", "stroke-width": 3.5, "stroke-linejoin": "round" }));
+
+  const guide = svgElement("line", {
+    y1: top, y2: bottom, stroke: "#506362", "stroke-dasharray": "3 3", "stroke-width": 1.5,
+  });
+  const dot = svgElement("circle", { r: 6, fill: "#193d3b", stroke: "#fffdf6", "stroke-width": 2 });
+  plot.append(guide, dot);
+  const chart = byId("chart");
+  chart.onclick = event => {
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(chart.getScreenCTM().inverse());
+    const minute = Math.round((point.x - left) * end / (right - left));
+    seek(Math.max(0, Math.min(minute, last)));
+  };
+  return (minute, waiting) => {
+    guide.setAttribute("x1", x(minute));
+    guide.setAttribute("x2", x(minute));
+    dot.setAttribute("cx", x(minute));
+    dot.setAttribute("cy", y(waiting));
+  };
+}
+
+function bindReplay(baseline, selected, cooks, rows, keepMinute) {
+  const slider = byId("minute");
+  const jump = byId("jump-peak");
+  const peak = Rushline.replayStart(selected);
+  const time = minute => Rushline.clock(minute) + " " + periodAndDay(minute);
+  // Keep the same time scale for every crew, even after a faster crew finishes.
+  slider.max = baseline.end;
+  byId("replay-end").textContent = time(baseline.end);
+  jump.disabled = !selected.peak;
+  jump.textContent = selected.peak ? "Jump to peak" : "No queue";
+  const mark = drawChart(baseline, selected, cooks, seek);
+
+  function nextAction({ counts, next, upcoming }) {
+    if (next) {
+      const number = String(next.id).padStart(2, "0");
+      return "Next up · #" + number + " " + next.dish + " starts at " + time(next.start) + ".";
+    }
+    if (upcoming) return "No line. The next order arrives at " + time(upcoming.arrival) + ".";
+    return counts.cooking ? "Every order has started cooking." : "All orders are ready.";
+  }
+
+  function seek(minute) {
+    const moment = Rushline.atMinute(selected, minute);
+    const { counts, states } = moment;
+    const summary = counts.waiting + " waiting · " + counts.cooking + " cooking · " + counts.ready + " ready";
+    slider.value = minute;
+    slider.setAttribute("aria-valuetext", time(minute) + ", " + summary);
+    byId("replay-clock").textContent = time(minute);
+    byId("counts").textContent = summary;
+    byId("next-ticket").textContent = nextAction(moment);
+    byId("status-time").textContent = "At " + time(minute);
+    rows.forEach((row, i) => {
+      const cell = row.cells[2];
+      if (cell.dataset.state === states[i]) return;
+      cell.dataset.state = states[i];
+      cell.textContent = states[i];
+    });
+    mark(minute, counts.waiting);
+  }
+
+  slider.oninput = () => seek(Number(slider.value));
+  jump.onclick = () => {
+    seek(peak);
+    slider.focus();
+  };
+  seek(keepMinute ? Number(slider.value) : peak);
 }
 
 function renderStaffing(comparison, total) {
@@ -85,7 +151,7 @@ function renderStaffing(comparison, total) {
     : "All four crew sizes fall short (" + required + ").";
 }
 
-function render() {
+function render(keepMinute = false) {
   const cooks = Number(byId("cooks").value);
   const shift = byId("shift").value;
   const tickets = shift === "custom" ? importedShift.tickets : Rushline.ticketsFor(shift);
@@ -126,7 +192,6 @@ function render() {
   byId("comparison").textContent = comparison;
   byId("chart-desc").textContent = sourceName() + ". With " + crew
     + ", the line peaks at " + selected.peak + " waiting. With one cook it peaks at " + baseline.peak + ".";
-  drawChart(baseline, selected, cooks);
 
   function ticketTime(minute) {
     const time = Rushline.clock(minute);
@@ -134,7 +199,7 @@ function render() {
   }
   const rows = selected.rows.map(row => {
     const tr = document.createElement("tr");
-    const cells = [String(row.id).padStart(2, "0"), row.dish, ticketTime(row.arrival),
+    const cells = [String(row.id).padStart(2, "0"), row.dish, "", ticketTime(row.arrival),
       row.cook, ticketTime(row.start), row.wait + " min", ticketTime(row.finish)];
     for (const value of cells) {
       const td = document.createElement("td");
@@ -144,6 +209,7 @@ function render() {
     return tr;
   });
   byId("tickets").replaceChildren(...rows);
+  bindReplay(baseline, selected, cooks, rows, keepMinute);
 }
 
 function importStatus(text, state = "ready") {
@@ -190,6 +256,6 @@ byId("shift").addEventListener("change", () => {
   render();
   importStatus("Showing " + sourceName() + ".");
 });
-byId("cooks").addEventListener("change", render);
-byId("wait-limit").addEventListener("change", render);
+byId("cooks").addEventListener("change", () => render(true));
+byId("wait-limit").addEventListener("change", () => render(true));
 render();
